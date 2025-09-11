@@ -30,7 +30,6 @@ brews:
     homepage: https://github.com/enoatu/cronnow
     description: "Interactive cron job runner with fuzzy finder interface"
     license: "MIT"
-    folder: Formula
     dependencies:
       - name: fzf
         type: optional
@@ -71,19 +70,19 @@ nfpms:
     recommends:
       - cron
 
-snapcraft:
-  name: cronnow
-  title: cronnow
-  summary: Interactive cron job runner
-  description: |
-    Interactive command-line tool for running cron jobs with fuzzy finder interface.
-    Browse, select, and execute cron jobs directly from your crontab.
-  grade: stable
-  confinement: strict
-  license: MIT
-  apps:
-    cronnow:
-      command: cronnow
-      plugs:
-        - home
-        - removable-media
+snapcrafts:
+  - name: cronnow
+    title: cronnow
+    summary: Interactive cron job runner
+    description: |
+      Interactive command-line tool for running cron jobs with fuzzy finder interface.
+      Browse, select, and execute cron jobs directly from your crontab.
+    grade: stable
+    confinement: strict
+    license: MIT
+    apps:
+      cronnow:
+        command: cronnow
+        plugs:
+          - home
+          - removable-media
