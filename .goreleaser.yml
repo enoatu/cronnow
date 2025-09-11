@@ -23,14 +23,13 @@ release:
     owner: enoatu
     name: cronnow
 
-homebrew_casks:
+brews:
   - name: cronnow
     homepage: https://github.com/enoatu/cronnow
     description: "Interactive cron job runner with fuzzy finder interface"
     license: "MIT"
     dependencies:
-      - name: fzf
-        type: optional
+      - fzf
     install: |
       bin.install "cronnow"
     test: |
