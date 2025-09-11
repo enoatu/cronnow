@@ -7,6 +7,8 @@ Let's Run Your Cron Job Now!
 ## Features
 
 - **Interactive Selection:** Quickly find and select the desired cron job using a smart fuzzy finder.
+- **Batch Execution:** Execute all cron jobs sequentially with the `-a` flag.
+- **Parallel Execution:** Execute all cron jobs asynchronously in parallel with the `--all-async` flag.
 - **Flexible Cron Input:** Automatically reads your current crontab or a user-specified file.
 - **Environment Variable Handling:** Automatically sets and expands environment variables defined in your crontab.
 - **Safe Execution:** Review the command before execution or skip confirmation with the `-y` flag for non-interactive usage.
@@ -49,19 +51,70 @@ cronnow
 
 ### Options
 
-- **`-f file`**  
+- **`-f, --file FILE`**  
   Specify a crontab file instead of using the output of `crontab -l`.
 
-- **`-y`**  
+- **`-y, --yes`**  
   Automatically execute the selected cron job without prompting for confirmation.
 
-- **`-h`**  
+- **`-a, --all`**  
+  Execute all cron jobs sequentially without interactive selection.
+
+- **`--all-async`**  
+  Execute all cron jobs asynchronously in parallel. Cannot be used with `-a`/`--all`.
+
+- **`-h, --help`**  
   Display the help message.
 
-For example, to run a job from a specific file without confirmation:
+- **`-d, --debug`**  
+  Enable debug mode to show OS detection and other debugging information.
+
+### Usage Examples
+
+Run a job from a specific file without confirmation:
 
 ```sh
 cronnow -f path/to/crontab -y
+# or using long options
+cronnow --file path/to/crontab --yes
+```
+
+Execute all cron jobs sequentially:
+
+```sh
+cronnow -a
+# or using long option
+cronnow --all
+```
+
+Execute all cron jobs asynchronously in parallel:
+
+```sh
+cronnow --all-async
+```
+
+Execute all jobs from a specific file:
+
+```sh
+cronnow -f path/to/crontab -a
+# or using long options
+cronnow --file path/to/crontab --all
+```
+
+Execute all jobs from a specific file asynchronously:
+
+```sh
+cronnow -f path/to/crontab --all-async
+# or using long option for file
+cronnow --file path/to/crontab --all-async
+```
+
+Debug mode to see OS detection:
+
+```sh
+cronnow -d
+# or using long option
+cronnow --debug
 ```
 
 ## How It Works

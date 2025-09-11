@@ -6,19 +6,23 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-    "runtime"
 	"regexp"
+	"runtime"
 	"strings"
+	"sync"
 
-    "github.com/koki-develop/go-fzf"
+	"github.com/koki-develop/go-fzf"
 )
 
 func usage() {
-	fmt.Println("Usage: cronnow [-f file] [-h]")
-	fmt.Println("  -f file   Specify a crontab file. If not specified, the output of 'crontab -l' is used.")
-	fmt.Println("  -y        Execute the selected cron job without confirmation.")
-	fmt.Println("  -h        Display this help message.")
-    fmt.Println("  -d        Debug mode.")
+	fmt.Println("Usage: cronnow [OPTIONS]")
+	fmt.Println("Options:")
+	fmt.Println("  -f, --file FILE     Specify a crontab file. If not specified, the output of 'crontab -l' is used.")
+	fmt.Println("  -y, --yes           Execute the selected cron job without confirmation.")
+	fmt.Println("  -a, --all           Execute all cron jobs sequentially.")
+	fmt.Println("      --all-async     Execute all cron jobs asynchronously in parallel.")
+	fmt.Println("  -h, --help          Display this help message.")
+	fmt.Println("  -d, --debug         Debug mode.")
 }
 
 type CronEnv struct {
@@ -54,41 +58,67 @@ func detectOS() string {
 
 func getCronEnv(id string) CronEnv {
 	switch id {
-    case "ubuntu":
-			return CronEnv{Shell: "/bin/sh", Path: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"}
-    case "debian":
-			return CronEnv{Shell: "/bin/sh", Path: "/usr/bin:/bin"}
-		case "alpine":
-			return CronEnv{Shell: "/bin/sh", Path: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}
-		case "rocky":
-			return CronEnv{Shell: "/bin/bash", Path: "/sbin:/bin:/usr/sbin:/usr/bin"}
-		case "macos":
-			return CronEnv{Shell: "/bin/sh", Path: "/usr/bin:/bin"}
-		case "arch":
-			return CronEnv{Shell: "/bin/sh", Path: "/usr/bin:/bin"}
-		default:
-			return CronEnv{Shell: "/bin/sh", Path: "/usr/bin:/bin"}
+	case "ubuntu":
+		return CronEnv{Shell: "/bin/sh", Path: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"}
+	case "debian":
+		return CronEnv{Shell: "/bin/sh", Path: "/usr/bin:/bin"}
+	case "alpine":
+		return CronEnv{Shell: "/bin/sh", Path: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}
+	case "rocky":
+		return CronEnv{Shell: "/bin/bash", Path: "/sbin:/bin:/usr/sbin:/usr/bin"}
+	case "macos":
+		return CronEnv{Shell: "/bin/sh", Path: "/usr/bin:/bin"}
+	case "arch":
+		return CronEnv{Shell: "/bin/sh", Path: "/usr/bin:/bin"}
+	default:
+		return CronEnv{Shell: "/bin/sh", Path: "/usr/bin:/bin"}
 	}
 }
 
 func main() {
 	filePtr := flag.String("f", "", "Specify a crontab file. If not specified, the output of 'crontab -l' is used.")
-    autoConfirmPtr := flag.Bool("y", false, "Execute the selected cron job without confirmation.")
+	fileLongPtr := flag.String("file", "", "Specify a crontab file. If not specified, the output of 'crontab -l' is used.")
+	autoConfirmPtr := flag.Bool("y", false, "Execute the selected cron job without confirmation.")
+	autoConfirmLongPtr := flag.Bool("yes", false, "Execute the selected cron job without confirmation.")
+	allJobsPtr := flag.Bool("a", false, "Execute all cron jobs sequentially.")
+	allJobsLongPtr := flag.Bool("all", false, "Execute all cron jobs sequentially.")
+	allAsyncPtr := flag.Bool("all-async", false, "Execute all cron jobs asynchronously in parallel.")
 	helpPtr := flag.Bool("h", false, "Display this help message.")
-    debugPtr := flag.Bool("d", false, "Debug mode.")
+	helpLongPtr := flag.Bool("help", false, "Display this help message.")
+	debugPtr := flag.Bool("d", false, "Debug mode.")
+	debugLongPtr := flag.Bool("debug", false, "Debug mode.")
 	flag.Parse()
 
-	if *helpPtr {
+	if *helpPtr || *helpLongPtr {
 		usage()
 		return
 	}
 
-    // OSごとのcron環境変数を設定
+	// ロング形式とショート形式のオプションを統合
+	if *fileLongPtr != "" {
+		*filePtr = *fileLongPtr
+	}
+	if *autoConfirmLongPtr {
+		*autoConfirmPtr = true
+	}
+	if *allJobsLongPtr {
+		*allJobsPtr = true
+	}
+	if *debugLongPtr {
+		*debugPtr = true
+	}
+
+	// OSごとのcron環境変数を設定
 	id := detectOS()
-    if *debugPtr {
-        fmt.Fprintf(os.Stderr, "Detected OS: %s\n", id)
-    }
+	if *debugPtr || *debugLongPtr {
+		fmt.Fprintf(os.Stderr, "Detected OS: %s\n", id)
+	}
 	cronEnv := getCronEnv(id)
+
+	if *allAsyncPtr && (*allJobsPtr || *allJobsLongPtr) {
+		fmt.Fprintf(os.Stderr, "Cannot use both -a/--all and --all-async options together. Choose one.\n")
+		os.Exit(1)
+	}
 
 	os.Setenv("SHELL", cronEnv.Shell)
 	os.Setenv("PATH", cronEnv.Path)
@@ -152,7 +182,67 @@ func main() {
 		os.Exit(1)
 	}
 
-    f, _ := fzf.New()
+	if *allJobsPtr || *allJobsLongPtr {
+		for i, job := range jobLines {
+			fields := strings.Fields(job)
+			if len(fields) < 6 {
+				fmt.Printf("Job %d: Invalid cron format, skipping\n", i+1)
+				continue
+			}
+			cmdLine := strings.Join(fields[5:], " ")
+			expandedCmd := os.ExpandEnv(cmdLine)
+
+			fmt.Printf("\n[%d/%d] Executing: %s\n", i+1, len(jobLines), expandedCmd)
+
+			execCmd := exec.Command("sh", "-c", expandedCmd)
+			execCmd.Stdout = os.Stdout
+			execCmd.Stderr = os.Stderr
+			execCmd.Stdin = os.Stdin
+			if err := execCmd.Run(); err != nil {
+				fmt.Fprintf(os.Stderr, "Job %d failed: %v\n", i+1, err)
+			} else {
+				fmt.Printf("Job %d completed successfully\n", i+1)
+			}
+		}
+		return
+	}
+
+	if *allAsyncPtr {
+		fmt.Printf("Starting %d cron jobs asynchronously...\n\n", len(jobLines))
+
+		var wg sync.WaitGroup
+		for i, job := range jobLines {
+			fields := strings.Fields(job)
+			if len(fields) < 6 {
+				fmt.Printf("Job %d: Invalid cron format, skipping\n", i+1)
+				continue
+			}
+
+			wg.Add(1)
+			go func(jobNum int, jobLine string) {
+				defer wg.Done()
+
+				fields := strings.Fields(jobLine)
+				cmdLine := strings.Join(fields[5:], " ")
+				expandedCmd := os.ExpandEnv(cmdLine)
+
+				fmt.Printf("[Job %d] Starting: %s\n", jobNum, expandedCmd)
+
+				execCmd := exec.Command("sh", "-c", expandedCmd)
+				if err := execCmd.Run(); err != nil {
+					fmt.Fprintf(os.Stderr, "[Job %d] Failed: %v\n", jobNum, err)
+				} else {
+					fmt.Printf("[Job %d] Completed successfully\n", jobNum)
+				}
+			}(i+1, job)
+		}
+
+		wg.Wait()
+		fmt.Println("\nAll jobs completed.")
+		return
+	}
+
+	f, _ := fzf.New()
 
 	idxs, err := f.Find(jobLines, func(i int) string {
 		return jobLines[i]
@@ -162,7 +252,7 @@ func main() {
 		os.Exit(1)
 	}
 
-    idx := idxs[0]
+	idx := idxs[0]
 
 	selected := jobLines[idx]
 
@@ -176,7 +266,7 @@ func main() {
 
 	fmt.Printf("Command to be executed: %s\n\n", expandedCmd)
 
-	if !*autoConfirmPtr {
+	if !*autoConfirmPtr && !*autoConfirmLongPtr {
 		fmt.Print("Are you sure you want to execute? (y/n): ")
 		scanner := bufio.NewScanner(os.Stdin)
 		scanner.Scan()
@@ -188,9 +278,9 @@ func main() {
 	}
 
 	execCmd := exec.Command("sh", "-c", expandedCmd)
-  execCmd.Stdout = os.Stdout
-  execCmd.Stderr = os.Stderr
-  execCmd.Stdin = os.Stdin
+	execCmd.Stdout = os.Stdout
+	execCmd.Stderr = os.Stderr
+	execCmd.Stdin = os.Stdin
 	if err := execCmd.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to execute the command: %v\n", err)
 		os.Exit(1)

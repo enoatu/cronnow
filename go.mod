@@ -1,6 +1,6 @@
 module github.com/enoatu/cronnow
 
-go 1.21.1
+go 1.21
 
 require github.com/koki-develop/go-fzf v0.15.0
 
