@@ -168,12 +168,16 @@ func main() {
 		}
 	}
 
+	var homeDir string
 	for _, envLine := range envLines {
 		parts := strings.SplitN(envLine, "=", 2)
 		if len(parts) == 2 {
 			key := strings.TrimSpace(parts[0])
 			value := strings.TrimSpace(parts[1])
 			os.Setenv(key, value)
+			if key == "HOME" {
+				homeDir = value
+			}
 		}
 	}
 
@@ -195,6 +199,9 @@ func main() {
 			fmt.Printf("\n[%d/%d] Executing: %s\n", i+1, len(jobLines), expandedCmd)
 
 			execCmd := exec.Command("sh", "-c", expandedCmd)
+			if homeDir != "" {
+				execCmd.Dir = homeDir
+			}
 			execCmd.Stdout = os.Stdout
 			execCmd.Stderr = os.Stderr
 			execCmd.Stdin = os.Stdin
@@ -229,6 +236,9 @@ func main() {
 				fmt.Printf("[Job %d] Starting: %s\n", jobNum, expandedCmd)
 
 				execCmd := exec.Command("sh", "-c", expandedCmd)
+				if homeDir != "" {
+					execCmd.Dir = homeDir
+				}
 				if err := execCmd.Run(); err != nil {
 					fmt.Fprintf(os.Stderr, "[Job %d] Failed: %v\n", jobNum, err)
 				} else {
@@ -278,6 +288,9 @@ func main() {
 	}
 
 	execCmd := exec.Command("sh", "-c", expandedCmd)
+	if homeDir != "" {
+		execCmd.Dir = homeDir
+	}
 	execCmd.Stdout = os.Stdout
 	execCmd.Stderr = os.Stderr
 	execCmd.Stdin = os.Stdin
