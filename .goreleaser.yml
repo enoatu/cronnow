@@ -14,10 +14,76 @@ builds:
       - arm
 
 archives:
-  - format: zip
+  - format: tar.gz
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        format: zip
 
 release:
   github:
     owner: enoatu
     name: cronnow
+
+brews:
+  - name: cronnow
+    homepage: https://github.com/enoatu/cronnow
+    description: "Interactive cron job runner with fuzzy finder interface"
+    license: "MIT"
+    folder: Formula
+    dependencies:
+      - name: fzf
+        type: optional
+    install: |
+      bin.install "cronnow"
+    test: |
+      system "#{bin}/cronnow --help"
+    repository:
+      owner: enoatu
+      name: homebrew-tap
+      branch: main
+
+scoops:
+  - name: cronnow
+    homepage: https://github.com/enoatu/cronnow
+    description: "Interactive cron job runner with fuzzy finder interface"
+    license: MIT
+    repository:
+      owner: enoatu
+      name: scoop-bucket
+      branch: main
+
+nfpms:
+  - id: packages
+    package_name: cronnow
+    file_name_template: "{{ .ConventionalFileName }}"
+    vendor: enoatu
+    homepage: https://github.com/enoatu/cronnow
+    maintainer: enoatu
+    description: Interactive cron job runner with fuzzy finder interface
+    license: MIT
+    formats:
+      - deb
+      - rpm
+      - apk
+    dependencies:
+      - fzf
+    recommends:
+      - cron
+
+snapcraft:
+  name: cronnow
+  title: cronnow
+  summary: Interactive cron job runner
+  description: |
+    Interactive command-line tool for running cron jobs with fuzzy finder interface.
+    Browse, select, and execute cron jobs directly from your crontab.
+  grade: stable
+  confinement: strict
+  license: MIT
+  apps:
+    cronnow:
+      command: cronnow
+      plugs:
+        - home
+        - removable-media

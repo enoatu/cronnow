@@ -18,28 +18,108 @@ Let's Run Your Cron Job Now!
 
 ## Installation
 
-Ensure you have [Go](https://golang.org/) installed. Then, you can install **cronnow** via:
-
-```sh
-go get github.com/enoatu/cronnow
+**Homebrew (macOS/Linux):**
+```bash
+brew install enoatu/tap/cronnow
 ```
 
-Or clone the repository and build manually:
+**Scoop (Windows):**
+```powershell
+scoop bucket add enoatu https://github.com/enoatu/scoop-bucket
+scoop install cronnow
+```
 
-```sh
+**APT (Ubuntu/Debian):**
+```bash
+# x86_64/amd64:
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow_amd64.deb -o cronnow.deb
+sudo dpkg -i cronnow.deb
+
+# ARM64:
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow_arm64.deb -o cronnow.deb
+sudo dpkg -i cronnow.deb
+
+# i386 (32-bit):
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow_386.deb -o cronnow.deb
+sudo dpkg -i cronnow.deb
+```
+
+**RPM (Rocky Linux/RHEL/Fedora/CentOS):**
+```bash
+# x86_64:
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow-x86_64.rpm -o cronnow.rpm
+sudo dnf install ./cronnow.rpm
+# sudo yum install ./cronnow.rpm  # For older systems
+
+# ARM64:
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow-aarch64.rpm -o cronnow.rpm
+sudo dnf install ./cronnow.rpm
+
+# i386 (32-bit):
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow-i386.rpm -o cronnow.rpm
+sudo dnf install ./cronnow.rpm
+```
+
+**APK (Alpine Linux):**
+```bash
+# x86_64:
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow-x86_64.apk -o cronnow.apk
+sudo apk add --allow-untrusted ./cronnow.apk
+
+# ARM64:
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow-aarch64.apk -o cronnow.apk
+sudo apk add --allow-untrusted ./cronnow.apk
+
+# i386 (32-bit):
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow-i386.apk -o cronnow.apk
+sudo apk add --allow-untrusted ./cronnow.apk
+```
+
+**Snap:**
+```bash
+sudo snap install cronnow
+```
+
+### Manual Download
+
+**Direct binary download:**
+```bash
+# Linux x86_64
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow_Linux_x86_64.tar.gz | tar xz
+sudo mv cronnow /usr/local/bin/
+
+# macOS x86_64
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow_Darwin_x86_64.tar.gz | tar xz
+sudo mv cronnow /usr/local/bin/
+
+# macOS ARM64 (Apple Silicon)
+curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow_Darwin_arm64.tar.gz | tar xz
+sudo mv cronnow /usr/local/bin/
+```
+
+### From Source
+
+Ensure you have [Go](https://golang.org/) installed:
+
+```bash
+go install github.com/enoatu/cronnow@latest
+```
+
+Or clone and build:
+
+```bash
 git clone https://github.com/enoatu/cronnow.git
 cd cronnow
 go build -o cronnow
 ```
 
-or use [mise en place](https://mise.jdx.dev/) to install the tool:
+### mise (Development)
 
-```sh
-mise settings experimental=true
-mise use -g go go:github.com/enoatu/cronnow
+Using [mise en place](https://mise.jdx.dev/):
+
+```bash
+mise use -g go:github.com/enoatu/cronnow
 ```
-
-Note: The above command will install go if it's not already installed.
 
 ## Usage
 
