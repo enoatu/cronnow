@@ -11,21 +11,19 @@ builds:
       - amd64
       - 386
       - arm64
-      - arm
 
 archives:
-  - format: tar.gz
-    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    format_overrides:
-      - goos: windows
-        format: zip
+  - name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats:
+      - tar.gz
+      - zip
 
 release:
   github:
     owner: enoatu
     name: cronnow
 
-brews:
+homebrew_casks:
   - name: cronnow
     homepage: https://github.com/enoatu/cronnow
     description: "Interactive cron job runner with fuzzy finder interface"
@@ -70,19 +68,3 @@ nfpms:
     recommends:
       - cron
 
-snapcrafts:
-  - name: cronnow
-    title: cronnow
-    summary: Interactive cron job runner
-    description: |
-      Interactive command-line tool for running cron jobs with fuzzy finder interface.
-      Browse, select, and execute cron jobs directly from your crontab.
-    grade: stable
-    confinement: strict
-    license: MIT
-    apps:
-      cronnow:
-        command: cronnow
-        plugs:
-          - home
-          - removable-media

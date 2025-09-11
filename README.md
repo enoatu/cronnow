@@ -75,11 +75,6 @@ curl -L https://github.com/enoatu/cronnow/releases/latest/download/cronnow-i386.
 sudo apk add --allow-untrusted ./cronnow.apk
 ```
 
-**Snap:**
-```bash
-sudo snap install cronnow
-```
-
 ### Manual Download
 
 **Direct binary download:**
